@@ -134,7 +134,7 @@ public class HiveThing extends Thing {
             timeout = (double) this._timeout;
 
             StringBuilder stringServer = new StringBuilder();
-            if (_dbName.equals("") || _dbName == null) {
+            if (_dbName == null || _dbName.isEmpty()) {
                 stringServer.append(this.buildBaseURL("default"));
                 _logger.info("No database specified, using default ");
             } else {
@@ -147,7 +147,7 @@ public class HiveThing extends Thing {
                     _logger.info("Connecting with no auth to: " + stringServer);
                     con = DriverManager.getConnection(stringServer.toString());
                 } else if (this._nosasl == false) {
-                    _logger.info("Connecting with username: " + this._username + " and password " + this._password);
+                    _logger.info("Connecting to Hive with authentication");
                     con = DriverManager.getConnection(stringServer.toString(), this._username, this._password);
                 }
             } catch (SQLException e) {
@@ -213,7 +213,7 @@ public class HiveThing extends Thing {
             timeout = (double) this._timeout;
 
             StringBuilder stringServer = new StringBuilder();
-            if (_dbName.equals("") || _dbName == null) {
+            if (_dbName == null || _dbName.isEmpty()) {
                 stringServer.append(this.buildBaseURL("default"));
                 _logger.info("No database specified, using default ");
             } else {
@@ -226,7 +226,7 @@ public class HiveThing extends Thing {
                     _logger.info("Connecting with no auth to: " + stringServer);
                     con = DriverManager.getConnection(stringServer.toString());
                 } else if (this._nosasl == false) {
-                    _logger.info("Connecting with username: " + this._username + " and password " + this._password);
+                    _logger.info("Connecting to Hive with authentication");
                     con = DriverManager.getConnection(stringServer.toString(), this._username, this._password);
                 }
             } catch (SQLException e) {
@@ -275,7 +275,7 @@ public class HiveThing extends Thing {
         Connection conn = null;
 
         StringBuilder stringServer = new StringBuilder();
-        if (_dbName.equals("") || _dbName == null) {
+        if (_dbName == null || _dbName.isEmpty()) {
             stringServer.append(this.buildBaseURL("default"));
             _logger.info("No database specified, using default ");
         } else {
@@ -314,7 +314,7 @@ public class HiveThing extends Thing {
         Connection conn = null;
 
         StringBuilder stringServer = new StringBuilder();
-        if (_dbName.equals("") || _dbName == null) {
+        if (_dbName == null || _dbName.isEmpty()) {
             stringServer.append(this.buildBaseURL("default"));
             _logger.info("No database specified, using default ");
         } else {

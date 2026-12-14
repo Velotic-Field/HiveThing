@@ -9,7 +9,7 @@ apply plugin: 'idea'
 apply plugin: 'eclipse'
 apply plugin: 'java'
 apply plugin: 'wrapper'
-defaultTasks 'clean', 'build-extension'
+defaultTasks 'clean', 'packageExtension'
 
 buildscript {
     repositories {
@@ -24,9 +24,13 @@ buildscript {
 project.sourceCompatibility = 1.8
 project.targetCompatibility = 1.8
 
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
 // set the properties accordingly
 project.ext {
-    incrementVersionNumber = true
+    incrementVersionNumber = project.findProperty('incrementVersionNumber')?.toString()?.toBoolean() ?: false
     extensionJar = "HiveExtension.jar"
     baseDir = projectDir
     common = 'common'
@@ -38,15 +42,14 @@ project.ext {
     zipDir = "${baseDir}/zip" // where to store the generated zip
     thingworxSdkDir = "${baseDir}/lib/common" // where the thingworx sdk is located
     packageVendor = "ThingWorx Customer Service"
-    packageName = "VideoCompressionExtension"
-    packageTitle = "VideoCompressionExtension"
+    packageName = "Hive_Extensions"
+    packageTitle = "Hive Extension"
     packageVersion = version
     thingworxServerRoot = "http://Administrator:admin@localhost:8032"
 }
 
 repositories {
     mavenCentral()
-    jcenter()
 
     flatDir {
         dirs project.ext.thingworxSdkDir
@@ -99,7 +102,17 @@ jar {
     }
 }
 
-def addDependenciesInMetadata() {
+// Preserve the dependency layout of the published HiveJDBC package.
+def releaseExcludedJars = [
+        'jackson-core-2.9.5.jar',
+        'jackson-databind-2.9.5.jar',
+        'javassist-3.20.0-GA.jar',
+        'javax.el-3.0.1-b12.jar',
+        'json-1.8.jar'
+] as Set
+def bundledDependencies = configurations.packageDependencies.filter { !releaseExcludedJars.contains(it.name) }
+
+def addDependenciesInMetadata(FileCollection bundledDependencies) {
     def file = "${buildDir}/zip/metadata.xml"
     def parser = new XmlParser(false, true)
     def xml = parser.parse(file)
@@ -107,7 +120,7 @@ def addDependenciesInMetadata() {
             "FileResource",
             [type: "JAR", file: project.ext.extensionJar]
     )
-    for (File f : configurations.packageDependencies) {
+    for (File f : bundledDependencies) {
         if (f.getName().startsWith("commons-codec") ||
                 f.getName().startsWith("commons-io") ||
                 f.getName().startsWith("commons-lang") ||
@@ -147,21 +160,23 @@ def addDependenciesInMetadata() {
                 [type: "JAR", file: f.getName()]
         )
     }
-    PrintWriter pw = new PrintWriter(new File(file))
+    PrintWriter pw = new PrintWriter(new File(file), 'UTF-8')
     pw.write(XmlUtil.serialize(xml))
     pw.close()
 }
 
 task prepPackage(dependsOn: jar) {
-    if (project.ext.incrementVersionNumber)
-        increaseVersionNumber()
     doLast {
+        if (project.ext.incrementVersionNumber) {
+            increaseVersionNumber()
+        }
+
         delete project.ext.zipDir
         delete "${buildDir}/zip/"
 
         // add here all the jars from the packageDependencies configuration
         copy {
-            from configurations.packageDependencies
+            from bundledDependencies
             into "${buildDir}/zip/lib/common/"
         }
         // add the configuration
@@ -169,7 +184,7 @@ task prepPackage(dependsOn: jar) {
             from "${project.ext.configDir}"
             into "${buildDir}/zip/"
         }
-        addDependenciesInMetadata()
+        addDependenciesInMetadata(bundledDependencies)
         // add the extension jar itself
         copy {
             from "${buildDir}/libs/${project.ext.extensionJar}"
@@ -209,7 +224,7 @@ def increaseVersionNumber() {
     println 'Updated to version ' + String.join('.', versionComponents)
     println xml.ExtensionPackages.ExtensionPackage.@packageVersion[0]
 
-    PrintWriter pw = new PrintWriter(new File(file))
+    PrintWriter pw = new PrintWriter(new File(file), 'UTF-8')
     pw.write(XmlUtil.serialize(xml))
     pw.close()
 }

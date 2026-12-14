@@ -29,3 +29,5 @@ local.log
 /.settings
 /.idea
 /zip
+/build/
+/.gradle/
